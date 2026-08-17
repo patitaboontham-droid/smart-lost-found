@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Lost & Found</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f5f6fa;color:#222}
+header{background:#4f46e5;color:#fff;text-align:center;padding:28px 15px}
+header h1{margin:0;font-size:29px} header p{margin:8px 0 0}
+.container{max-width:650px;margin:auto;padding:18px 15px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+button{border:0;border-radius:12px;padding:14px;font-size:16px;cursor:pointer}
+.menu button{background:#fff}
+.primary{background:#4f46e5;color:#fff;width:100%}
+.section{display:none;background:#fff;padding:20px;border-radius:16px;margin-bottom:18px}
+.section.active{display:block}
+label{display:block;font-weight:bold;margin:14px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px}
+textarea{min-height:95px;resize:vertical}
+.preview,.item img{width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin-top:10px;background:#eee}
+.preview{display:none}
+.item{background:#f8f8ff;padding:15px;margin-top:15px;border-radius:14px}
+.badge{display:inline-block;padding:6px 10px;background:#e0e7ff;border-radius:20px}
+.empty{text-align:center;color:#777;padding:20px}
+.delete{background:#ef4444;color:#fff;width:100%;margin-top:10px}
+footer{text-align:center;color:#777;padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>🔎 Smart Lost & Found</h1>
+<p>ระบบอัจฉริยะสำหรับแจ้งและค้นหาของหาย</p>
+</header>
+
+<div class="container">
+<div class="menu">
+<button onclick="showPage('home')">🏠 หน้าหลัก</button>
+<button onclick="showPage('report')">📢 แจ้งรายการ</button>
+<button onclick="showPage('search')">🔎 ค้นหาของ</button>
+</div>
+
+<div id="home" class="section active">
+<h2>ยินดีต้อนรับ 👋</h2>
+<p>แจ้งของหาย แจ้งพบของ พร้อมรูปภาพ และค้นหารายการที่บันทึกไว้</p>
+<button class="primary" onclick="showPage('report')">📢 แจ้งของหาย / แจ้งพบของ</button>
+</div>
+
+<div id="report" class="section">
+<h2>📢 แจ้งรายการ</h2>
+<label>ประเภท</label>
+<select id="type"><option value="lost">📢 ของหาย</option><option value="found">📦 พบของ</option></select>
+<label>ชื่อสิ่งของ</label>
+<input id="name" placeholder="เช่น กระเป๋าสตางค์">
+<label>📷 รูปภาพสิ่งของ</label>
+<input id="image" type="file" accept="image/*" onchange="previewImage(event)">
+<img id="preview" class="preview" alt="ตัวอย่างรูปภาพ">
+<label>สถานที่</label>
+<input id="place" placeholder="เช่น โรงอาหาร">
+<label>วันที่</label>
+<input id="date" type="date">
+<label>รายละเอียด</label>
+<textarea id="detail" placeholder="เช่น กระเป๋าสีดำ มีพวงกุญแจติดอยู่"></textarea>
+<label>ช่องทางติดต่อ</label>
+<input id="contact" placeholder="เช่น Line หรืออีเมล">
+<br><br>
+<button class="primary" onclick="saveItem()">📤 ส่งข้อมูล</button>
+</div>
+
+<div id="search" class="section">
+<h2>🔎 ค้นหาของ</h2>
+<input id="keyword" placeholder="พิมพ์ชื่อสิ่งของ..." oninput="searchItems()">
+<div id="items"></div>
+</div>
+</div>
+
+<footer>Smart Lost & Found © 2026</footer>
+
+<script>
+function getItems(){return JSON.parse(localStorage.getItem("smartLostFound")||"[]")}
+function showPage(page){
+ document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(page).classList.add("active");
+ if(page==="search")searchItems();
+}
+function previewImage(e){
+ const file=e.target.files[0], preview=document.getElementById("preview");
+ if(!file){preview.style.display="none";return}
+ const reader=new FileReader();
+ reader.onload=()=>{preview.src=reader.result;preview.style.display="block"};
+ reader.readAsDataURL(file);
+}
+function saveItem(){
+ const type=document.getElementById("type").value;
+ const name=document.getElementById("name").value.trim();
+ const place=document.getElementById("place").value.trim();
+ const date=document.getElementById("date").value;
+ const detail=document.getElementById("detail").value.trim();
+ const contact=document.getElementById("contact").value.trim();
+ const file=document.getElementById("image").files[0];
+ if(!name||!place||!detail){alert("กรุณากรอกชื่อสิ่งของ สถานที่ และรายละเอียด");return}
+ const finish=(image)=>{
+  const items=getItems();
+  items.push({id:Date.now(),type,name,place,date,detail,contact,image});
+  localStorage.setItem("smartLostFound",JSON.stringify(items));
+  alert("บันทึกข้อมูลเรียบร้อยแล้ว ✅");
+  ["name","image","place","date","detail","contact"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("preview").style.display="none";
+  showPage("search");
+ };
+ if(file){
+  const reader=new FileReader();
+  reader.onload=()=>finish(reader.result);
+  reader.readAsDataURL(file);
+ }else finish("");
+}
+function deleteItem(id){
+ if(!confirm("ต้องการลบรายการนี้ใช่ไหม?"))return;
+ const items=getItems().filter(x=>x.id!==id);
+ localStorage.setItem("smartLostFound",JSON.stringify(items));
+ searchItems();
+}
+function searchItems(){
+ const keyword=(document.getElementById("keyword")?.value||"").toLowerCase();
+ const box=document.getElementById("items");
+ const items=getItems().sort((a,b)=>b.id-a.id).filter(x=>x.name.toLowerCase().includes(keyword));
+ if(!items.length){box.innerHTML='<div class="empty">ยังไม่มีรายการที่ค้นหา</div>';return}
+ box.innerHTML=items.map(x=>`
+ <div class="item">
+  <div class="badge">${x.type==="lost"?"📢 ของหาย":"📦 พบของ"}</div>
+  ${x.image?`<img src="${x.image}" alt="รูปสิ่งของ">`:""}
+  <h3>${escapeHTML(x.name)}</h3>
+  <p><b>📍 สถานที่:</b> ${escapeHTML(x.place)}</p>
+  <p><b>📅 วันที่:</b> ${escapeHTML(x.date||"-")}</p>
+  <p><b>📝 รายละเอียด:</b> ${escapeHTML(x.detail)}</p>
+  <p><b>📞 ติดต่อ:</b> ${escapeHTML(x.contact||"-")}</p>
+  <button class="delete" onclick="deleteItem(${x.id})">ลบรายการ</button>
+ </div>`).join("");
+}
+function escapeHTML(v){
+ return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+}
+</script>
+</body>
+</html>
